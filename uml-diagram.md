@@ -4,6 +4,7 @@ Przykład: operator dokłada nowe wyniki badań, przetwarza je, weryfikuje i sca
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor O as Operator
     participant RAW as :SuroweDokumenty
     participant SP as :StructuralPipeline

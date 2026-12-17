@@ -12,68 +12,7 @@ Lokalna platforma do przetwarzania osobistej dokumentacji medycznej z analizą t
 | V4 | Agent (Claude Agent SDK) orkiestrujący narzędzia MCP z V2 | zamknięta |
 | V5 | Resources i Prompts MCP nad tym samym serwerem (nadobowiązkowa) | zamknięta |
 
-### V1 — fundament: OCR → standaryzacja → magazyn → raport
-
-```mermaid
-flowchart TD
-    IN["Nowy dokument<br>upload ręczny do data/raw/structural"] --> OCR["OCR: Docling<br>+ Apple Vision dla zdjęć"]
-    OCR --> ST["Standaryzacja<br>aliases.yml → regex → units.yml"]
-    ST --> AV["Weryfikacja nieznanych nazw<br>claude -p --model haiku"]
-    AV --> PA["pending/*.yml<br>operator zatwierdza"]
-    PA --> D[("Magazyn NDJSON<br>append-only, BigQuery-ready")]
-    D --> AN["Analiza trendów<br>Claude Code w terminalu"]
-    AN --> RP["Raport Markdown<br>na wizytę lekarską"]
-```
-
-### V2 — serwer MCP nad magazynem z V1
-
-```mermaid
-flowchart LR
-    subgraph Klienty MCP
-        C1[Claude Code]
-        C2[Claude Desktop]
-        C3[Inne klienty]
-    end
-    C1 & C2 & C3 --> S[MCP Server<br>lokalnie na Macu]
-    S --> T1[get_marker_trend]
-    S --> T2[compare_markers]
-    T1 & T2 --> D[(NDJSON + Markdown<br>magazyn z V1)]
-```
-
-### V3 — przeniesienie do chmury (pominięta, backlog)
-
-```mermaid
-flowchart LR
-    T["Trigger<br>upload / cron"] -->|HTTP request| API["FastAPI<br>w kontenerze Docker"]
-    subgraph "Cloud Run lub Mac mini — decyzja threat model"
-        API --> P["Pipeline Python<br>moduły z V1, OCR do zamiany"]
-    end
-    P --> D[("Magazyn NDJSON")]
-    P --> R["Raporty Markdown"]
-```
-
-### V4 — agent nad serwerem MCP z V2
-
-```mermaid
-flowchart TD
-    U["Użytkownik:<br>przygotuj mnie do wizyty u nefrologa"] --> A["Agent<br>planowanie kroków"]
-    A -->|krok 1| T1["MCP: get_marker_trend<br>kreatynina, eGFR"]
-    A -->|krok 2| T2["MCP: compare_markers"]
-    T1 & T2 --> S[Synteza wieloetapowa]
-    S --> O["Raport na wizytę<br>+ pytania do lekarza"]
-```
-
-### V5 — Resources i Prompts MCP nad tym samym serwerem
-
-```mermaid
-flowchart LR
-    C["Inspector / Claude Desktop"] --> S[MCP Server]
-    S --> R1["Resource: markers://catalog"]
-    S --> R2["Resource: report://latest"]
-    S --> P1["Prompt: porownaj_markery"]
-    R1 & R2 --> CTX[Kontekst rozmowy]
-    P1 --> MSG[Gotowy tekst zapytania]
-```
+Diagramy: [`uml-diagram.md`](uml-diagram.md) (sekwencja UML), [`bpmn-diagram.svg`](bpmn-diagram.svg) (proces, BPMN 2.0; źródło do otwarcia w [demo.bpmn.io](https://demo.bpmn.io): [`bpmn-diagram.bpmn`](bpmn-diagram.bpmn)), [schemat poglądowy wersji](#schemat-poglądowy-wersje-od-v1-do-v5) na dole.
 
 Pełne uzasadnienie decyzji, ryzyka i kompetencje nauki dla każdej wersji: `CLAUDE.md` (status i decyzja o pominięciu V3) oraz `docs/v4/prd.md`, `docs/v5/prd.md`.
 
@@ -141,3 +80,68 @@ Narzędzie zwraca dwie w pełni niezależne serie (bez łączenia po dacie — r
 
 > [!IMPORTANT]
 > Zbudowałem lokalny pipeline, który zamienia ~390 osobistych dokumentów medycznych — skany, PDF-y, zdjęcia — w kanoniczne dane strukturalne do analizy trendów w czasie. OCR opiera się na Docling z Apple Vision dla zdjęć, bo ten natywnie lepiej czyta polskie diakrytyki i jednostki niż modele ogólne. Cała wiedza domenowa — nazwy markerów, jednostki, zakresy referencyjne — żyje w YAML, nie w kodzie: dodanie nowego laboratorium to edycja configu, nie refaktor. Standaryzacja idzie w trzech warstwach: słownikowe mapowanie nazw, regexowa ekstrakcja wartości, a dla nieznanych nazw weryfikacja przez LLM. Model to wyłącznie Claude na abonamencie Pro (zero zakupu tokenów API), a trafia do niego sama nazwa markera — nigdy pełna treść dokumentu, więc prywatność wynika z architektury, nie z doklejonej warstwy. Człowiek jest w pętli obowiązkowo: propozycje aliasów czekają na zatwierdzenie, a zweryfikowane dane chroni bariera migawka-kandydat plus ręczne scalenie, żeby przyszła poprawka nie zmieniła po cichu już sprawdzonego rekordu. Świadomie odrzuciłem UI, orkiestrator i bazę danych — dla narzędzia jednego użytkownika płaski NDJSON gotowy pod BigQuery w zupełności wystarcza. Najtrudniejsza okazała się nie ścieżka happy-path, tylko integralność danych na skali: pomieszana kolejność OCR, PII wyciekające do pól wyniku — rozwiązane zasadą „nie zgaduj, sygnalizuj" i przeglądem wiarygodności klinicznej, nie kolejnym regexem.
+
+## Schemat poglądowy: wersje od V1 do V5
+
+### V1 — fundament: OCR → standaryzacja → magazyn → raport
+
+```mermaid
+flowchart TD
+    IN["Nowy dokument<br>upload ręczny do data/raw/structural"] --> OCR["OCR: Docling<br>+ Apple Vision dla zdjęć"]
+    OCR --> ST["Standaryzacja<br>aliases.yml → regex → units.yml"]
+    ST --> AV["Weryfikacja nieznanych nazw<br>claude -p --model haiku"]
+    AV --> PA["pending/*.yml<br>operator zatwierdza"]
+    PA --> D[("Magazyn NDJSON<br>append-only, BigQuery-ready")]
+    D --> AN["Analiza trendów<br>Claude Code w terminalu"]
+    AN --> RP["Raport Markdown<br>na wizytę lekarską"]
+```
+
+### V2 — serwer MCP nad magazynem z V1
+
+```mermaid
+flowchart LR
+    subgraph Klienty MCP
+        C1[Claude Code]
+        C2[Claude Desktop]
+        C3[Inne klienty]
+    end
+    C1 & C2 & C3 --> S[MCP Server<br>lokalnie na Macu]
+    S --> T1[get_marker_trend]
+    S --> T2[compare_markers]
+    T1 & T2 --> D[(NDJSON + Markdown<br>magazyn z V1)]
+```
+
+### V3 — przeniesienie do chmury (pominięta, backlog)
+
+```mermaid
+flowchart LR
+    T["Trigger<br>upload / cron"] -->|HTTP request| API["FastAPI<br>w kontenerze Docker"]
+    subgraph "Cloud Run lub Mac mini — decyzja threat model"
+        API --> P["Pipeline Python<br>moduły z V1, OCR do zamiany"]
+    end
+    P --> D[("Magazyn NDJSON")]
+    P --> R["Raporty Markdown"]
+```
+
+### V4 — agent nad serwerem MCP z V2
+
+```mermaid
+flowchart TD
+    U["Użytkownik:<br>przygotuj mnie do wizyty u nefrologa"] --> A["Agent<br>planowanie kroków"]
+    A -->|krok 1| T1["MCP: get_marker_trend<br>kreatynina, eGFR"]
+    A -->|krok 2| T2["MCP: compare_markers"]
+    T1 & T2 --> S[Synteza wieloetapowa]
+    S --> O["Raport na wizytę<br>+ pytania do lekarza"]
+```
+
+### V5 — Resources i Prompts MCP nad tym samym serwerem
+
+```mermaid
+flowchart LR
+    C["Inspector / Claude Desktop"] --> S[MCP Server]
+    S --> R1["Resource: markers://catalog"]
+    S --> R2["Resource: report://latest"]
+    S --> P1["Prompt: porownaj_markery"]
+    R1 & R2 --> CTX[Kontekst rozmowy]
+    P1 --> MSG[Gotowy tekst zapytania]
+```

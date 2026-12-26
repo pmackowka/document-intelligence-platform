@@ -70,9 +70,13 @@ Dokument z nieczytelnym OCR (za mało wyciągniętego tekstu) nie wejdzie do wyn
 
 Version 2 udostępnia te same dane przez protokół MCP — Claude Desktop (i inni świadomie skonfigurowani klienci MCP) mogą pytać o trendy i porównania bez dostępu do plików, tak jak dotąd wyłącznie Claude Code w terminalu.
 
-Realne zapytanie w Claude Desktop — `compare_markers` wywołane bez żadnego ręcznego kroku pośredniego, dane z zaufanego magazynu:
+Zapytanie „porównaj moje wyniki hemoglobiny i OB w czasie" w Claude Desktop wywołuje `compare_markers` bez żadnego ręcznego kroku pośredniego. Układ odpowiedzi (wartości przykładowe, nie z magazynu):
 
-![Porównanie hemoglobiny i OB w czasie — odpowiedź Claude Desktop wywołująca compare_markers](docs/assets/v2-compare-markers-example.png)
+| Data | HGB (g/dl) | Norma HGB | OB (mm/h) | Norma OB |
+|---|---|---|---|---|
+| 2024-01-10 | 15,0 | 13,5–17,5 | 5 | 2–12 |
+| 2024-06-10 | 15,2 | 13,5–17,5 | 6 | 2–12 |
+| 2025-01-10 | – | – | 5 | 2–12 |
 
 Narzędzie zwraca dwie w pełni niezależne serie (bez łączenia po dacie — różne markery bywają badane różnego dnia); to model po stronie odpowiedzi złożył je w jedną czytelną tabelę.
 

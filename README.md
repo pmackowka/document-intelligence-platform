@@ -2,6 +2,8 @@
 
 Lokalna platforma do przetwarzania osobistej dokumentacji medycznej z analizą trendów w czasie. Projekt służy równolegle jako ścieżka nauki stacku AI Engineering.
 
+> **Status:** projekt ukończony, nie jest już rozwijany.
+
 ## Architektura — mapa wersji
 
 | Wersja | Co robi | Status |

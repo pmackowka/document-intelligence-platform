@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> **Status od 2026-12-27: ZAMROŻONY.** Projekt jest ukończony i nie jest rozwijany. Niczego nie naprawiaj, nie aktualizuj i nie włączaj bez prośby właściciela. Repo nie ma workflowów ani harmonogramów. Przywrócenie: niczego nie trzeba włączać, usuń tę notkę i zdanie o statusie z `README.md`.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Stan projektu
